@@ -1,0 +1,32 @@
+name: DASTA Excel Inspector
+description: Check generated XLSX files for hidden sheets, rows, columns and cell notes before distributing them.
+author: DASTA GmbH
+branding:
+  icon: grid
+  color: blue
+inputs:
+  path:
+    description: One XLSX file or directory relative to the workspace. Directories are inspected recursively.
+    required: true
+outputs:
+  status:
+    description: clean, findings or incomplete
+    value: ${{ steps.inspect.outputs.status }}
+  inspected:
+    description: Number of completely inspected workbooks
+    value: ${{ steps.inspect.outputs.inspected }}
+  findings:
+    description: Total findings in completely inspected workbooks
+    value: ${{ steps.inspect.outputs.findings }}
+  errors:
+    description: Number of incomplete files or input errors
+    value: ${{ steps.inspect.outputs.errors }}
+runs:
+  using: composite
+  steps:
+    - name: Check generated workbooks
+      id: inspect
+      shell: bash
+      env:
+        INSPECT_PATH: ${{ inputs.path }}
+      run: bash "$GITHUB_ACTION_PATH/run.sh"
