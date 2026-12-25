@@ -1,0 +1,39 @@
+name: Check XLSX action
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  examples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test paths and error handling
+        run: python3 test/check.py -v
+      - uses: ./
+        id: clean
+        with:
+          path: test/data/values.xlsx
+      - uses: ./
+        id: flagged
+        continue-on-error: true
+        with:
+          path: test/data/example.xlsx
+      - run: touch incomplete.xlsx
+      - uses: ./
+        id: broken
+        continue-on-error: true
+        with:
+          path: incomplete.xlsx
+      - name: Confirm all three outcomes
+        env:
+          CLEAN: ${{ steps.clean.outputs.status }}
+          FLAGGED: ${{ steps.flagged.outcome }}
+          BROKEN: ${{ steps.broken.outcome }}
+        run: |
+          set -eu
+          test "$CLEAN" = clean
+          test "$FLAGGED" = failure
+          test "$BROKEN" = failure
